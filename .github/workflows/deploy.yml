@@ -1,0 +1,39 @@
+name: Deploy React App with Atlas
+on:
+  push:
+    branches: [main]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install Atlas
+        run: curl -fsSL https://atlas.yashh56.dev/install.sh | sh
+
+      - name: Restore Atlas rollback state
+        uses: actions/cache@v4
+        with:
+          path: .atlas/last_healthy.json
+          key: atlas-last-healthy-${{ github.ref_name }}-${{ github.run_id }}
+          restore-keys: |
+            atlas-last-healthy-${{ github.ref_name }}-
+
+      - name: Build & Deploy (Keyless)
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          atlas . \
+            --action deploy \
+            --provider vercel \
+            --model none \
+            --yes \
+            --auto-rollback-on-unhealthy
